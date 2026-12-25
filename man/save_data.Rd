@@ -11,7 +11,8 @@ save_data(
   logfile = NULL,
   replacelog = TRUE,
   mask_vars = NULL,
-  compress_opt = 50
+  compress_opt = 50,
+  use_digest = FALSE
 )
 }
 \arguments{
@@ -29,6 +30,8 @@ Deafults to NULL. Set to FALSE to not create a log file.}
 \item{mask_vars}{A vector of names of numeric variables to be excluded from the summary in the log file. Defaults to NULL.}
 
 \item{compress_opt}{The compression level for \code{fst} files. Defaults to 50.}
+
+\item{use_digest}{If FALSE, the MD5 hash in the log is computed from the saved file, which needs little memory. If TRUE, it is computed from the data table in memory using \code{digest::digest()}, which can fail for very large data. The two hashes differ. Defaults to FALSE.}
 }
 \value{
 A message indicating successful saving of the data file.

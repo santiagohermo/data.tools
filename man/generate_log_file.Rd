@@ -4,7 +4,15 @@
 \alias{generate_log_file}
 \title{Generate a log file with summary stats of data table}
 \usage{
-generate_log_file(dt, key, outfile, logname, replace = TRUE, mask_vars = NULL)
+generate_log_file(
+  dt,
+  key,
+  outfile,
+  logname,
+  replace = TRUE,
+  mask_vars = NULL,
+  use_digest = FALSE
+)
 }
 \arguments{
 \item{dt}{A data table.}
@@ -18,6 +26,8 @@ generate_log_file(dt, key, outfile, logname, replace = TRUE, mask_vars = NULL)
 \item{replace}{Whether the function should append or replace an existing logfile. Defaults to TRUE.}
 
 \item{mask_vars}{A vector of names of numeric variables to be excluded from the summary. Defaults to NULL.}
+
+\item{use_digest}{If FALSE, the MD5 hash in the log is computed from the saved file, which needs little memory. If TRUE, it is computed from the data table in memory using \code{digest::digest()}, which can fail for very large data. The two hashes differ. Defaults to FALSE.}
 }
 \value{
 A message indicating successful log file generation.
@@ -25,7 +35,7 @@ A message indicating successful log file generation.
 \description{
 This function generates a log file containing the summary of a given data table,
 including mean, standard deviation, min and max, number of non-NA values, and class of all variables.
-It also includes an MD5 hash of the data table and the given key.
+It also includes the given key and an MD5 hash, by default of the saved file \code{outfile}.
 }
 \examples{
 
@@ -35,6 +45,7 @@ dt <- data.table::data.table(unit = c("A", "A", "B", "C", "B", "C"),
 
 generate_log_file(dt, key = c("unit", "time"), 
                   outfile = "data.csv", 
-                  logname = "data.log")
+                  logname = "data.log",
+                  use_digest = TRUE)
 
 }
