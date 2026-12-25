@@ -6,7 +6,7 @@ test_that("generate_log_file creates log file", {
   outfile <- "test_iris.csv"
   logname <- "test_iris.log"
 
-  generate_log_file(dt, key, outfile, logname)
+  generate_log_file(dt, key, outfile, logname, use_digest = TRUE)
 
   expect_true(file.exists(logname))
 
@@ -19,11 +19,11 @@ test_that("generate_log_file creates log file with replace = FALSE", {
   outfile <- "test_iris.csv"
   logname <- "test_iris.log"
 
-  generate_log_file(dt, key, outfile, logname, replace = TRUE)
+  generate_log_file(dt, key, outfile, logname, replace = TRUE, use_digest = TRUE)
   first_md5 <- digest::digest(dt, algo = "md5")
 
   dt[, Sepal.Length := Sepal.Length * 2]
-  generate_log_file(dt, key, outfile, logname, replace = FALSE)
+  generate_log_file(dt, key, outfile, logname, replace = FALSE, use_digest = TRUE)
   second_md5 <- digest::digest(dt, algo = "md5")
 
   log_contents <- readLines(logname)
@@ -43,7 +43,7 @@ test_that("generate_log_file masks variables correctly", {
   logname <- "test_iris.log"
   mask_vars <- c("Sepal.Length", "Sepal.Width")
 
-  generate_log_file(dt, key, outfile, logname, replace = TRUE, mask_vars = mask_vars)
+  generate_log_file(dt, key, outfile, logname, replace = TRUE, mask_vars = mask_vars, use_digest = TRUE)
   log_contents <- readLines(logname)
 
   expect_false(any(grepl("Sepal.Length\\s{1,4}\\d{1,4}", log_contents)))
@@ -52,4 +52,33 @@ test_that("generate_log_file masks variables correctly", {
   expect_true(any(grepl("Petal.Width\\s{1,4}\\d{1,4}", log_contents)))
 
   unlink(logname)
+})
+
+test_that("generate_log_file warns and records NA when outfile does not exist", {
+  logname <- tempfile(fileext = ".log")
+
+  expect_warning(generate_log_file(data.table(iris), "123", tempfile(), logname),
+                 "Could not read `outfile`")
+  expect_true(any(grepl("MD5:\\s+NA", readLines(logname))))
+
+  unlink(logname)
+})
+
+test_that("save_data hashes the saved file by default and the data table with use_digest", {
+  dt      <- data.table(id = 1:4, y = c(3.2, 3.8, 4.5, 2.9))
+  outfile <- tempfile(fileext = ".feather")
+  logname <- tempfile(fileext = ".log")
+
+  save_data(dt, key = "id", outfile = outfile, logfile = logname)
+  md5_line <- grep("MD5", readLines(logname), value = TRUE)
+  expect_true(grepl(tools::md5sum(outfile), md5_line))
+
+  save_data(dt, key = "id", outfile = outfile, logfile = logname, use_digest = TRUE)
+  md5_line <- grep("MD5", readLines(logname), value = TRUE)
+  expect_true(grepl(digest::digest(check_key(dt, "id"), algo = "md5"), md5_line))
+
+  expect_error(save_data(dt, key = "id", outfile = outfile, logfile = logname, use_digest = "a"),
+               "`use_digest` must be a logical value")
+
+  unlink(c(outfile, logname))
 })
