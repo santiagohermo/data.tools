@@ -161,4 +161,5 @@ test_that("save_data does not produce a log file when logfile == F", {
   
   save_data(dt, key = "id", outfile = "dt_test.csv", logfile = F)
   expect_false(file.exists("data_file_manifest.log"))
+  file.remove("dt_test.csv")
 })

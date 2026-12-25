@@ -108,3 +108,13 @@ test_that("a single observation has zero population variance", {
 test_that("rejects an unknown correction", {
   expect_error(weighted_var(c(1, 2, 3), c(1, 1, 1), correction = "bogus"))
 })
+
+test_that("negative weight on NA row does not error when na.rm = TRUE", {
+  result <- weighted_var(c(NA, 2, 3), c(-1, 1, 1), na.rm = TRUE)
+  expect_equal(result, weighted_var(c(2, 3), c(1, 1)))
+})
+
+test_that("negative weight on non-NA row still errors when na.rm = TRUE", {
+  expect_error(weighted_var(c(1, 2, 3), c(-1, 1, 1), na.rm = TRUE),
+               "ValueError: weights w must be non-negative")
+})

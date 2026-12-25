@@ -37,16 +37,13 @@ weighted_var <- function(x, w, na.rm = FALSE,
 
   correction <- match.arg(correction)
 
-  # Validate the inputs before touching NAs, so that a length mismatch is
+  # Validate type and length before touching NAs, so that a length mismatch is
   # reported as such instead of being masked by recycling in the NA filter.
   if (!is.numeric(x) || !is.numeric(w)) {
     stop("TypeError: x and w must be numeric vectors")
   }
   if (length(x) != length(w)) {
     stop("ValueError: x and w must have the same length")
-  }
-  if (any(w < 0, na.rm = TRUE)) {
-    stop("ValueError: weights w must be non-negative")
   }
 
   if (na.rm) {
@@ -55,6 +52,12 @@ weighted_var <- function(x, w, na.rm = FALSE,
     w <- w[complete_cases]
   } else if (any(is.na(x)) || any(is.na(w))) {
     return(NA_real_)
+  }
+
+  # Check for negative weights after NA removal so that a negative weight
+  # on an NA-removed row does not block an otherwise valid computation.
+  if (any(w < 0)) {
+    stop("ValueError: weights w must be non-negative")
   }
 
   if (length(x) == 0) {

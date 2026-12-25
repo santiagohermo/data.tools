@@ -36,3 +36,8 @@ test_that("propagates the input validation of weighted_var", {
 test_that("returns NA_real_ if all weights are zero", {
   expect_equal(weighted_sd(c(1, 2, 3), c(0, 0, 0)), NA_real_)
 })
+
+test_that("negative weight on NA row does not error when na.rm = TRUE", {
+  result <- weighted_sd(c(NA, 2, 3), c(-1, 1, 1), na.rm = TRUE)
+  expect_equal(result, sqrt(weighted_var(c(2, 3), c(1, 1))))
+})
