@@ -13,6 +13,7 @@
 #' @param replacelog A boolean flag to control whether the generated log file replaces an existing logfile or not. Deafults to TRUE.
 #' @param mask_vars A vector of names of numeric variables to be excluded from the summary in the log file. Defaults to NULL.
 #' @param compress_opt The compression level for `fst` files. Defaults to 50.
+#' @param use_digest If FALSE, the MD5 hash in the log is computed from the saved file, which needs little memory. If TRUE, it is computed from the data table in memory using `digest::digest()`, which can fail for very large data. The two hashes differ. Defaults to FALSE.
 #'
 #' @return A message indicating successful saving of the data file.
 #'
@@ -45,7 +46,8 @@
 #'
 save_data <- function(dt, key, outfile,
                       logfile = NULL, replacelog = TRUE,
-                      mask_vars = NULL, compress_opt = 50) {
+                      mask_vars = NULL, compress_opt = 50,
+                      use_digest = FALSE) {
 
   # Check inputs
   if (!is.data.table(dt)) {
@@ -65,6 +67,9 @@ save_data <- function(dt, key, outfile,
   }
   if (!is.null(mask_vars) & !is.character(mask_vars)) {
     stop("TypeError: `mask_vars` must be a character vector.")
+  }
+  if (!is.logical(use_digest)) {
+    stop("TypeError: `use_digest` must be a logical value.")
   }
 
   filename <- base::basename(outfile)
@@ -120,7 +125,7 @@ save_data <- function(dt, key, outfile,
       logfile <- file.path(dir, "data_file_manifest.log")
     }
 
-    mm <- generate_log_file(dt, key, outfile, logfile, replacelog, mask_vars)
+    mm <- generate_log_file(dt, key, outfile, logfile, replacelog, mask_vars, use_digest)
     message(mm)
   }
 }
