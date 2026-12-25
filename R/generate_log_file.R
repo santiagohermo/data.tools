@@ -3,7 +3,7 @@
 #' @description
 #' This function generates a log file containing the summary of a given data table,
 #' including mean, standard deviation, min and max, number of non-NA values, and class of all variables.
-#' It also includes an MD5 hash of the data table and the given key.
+#' It also includes the given key and an MD5 hash, by default of the saved file `outfile`.
 #'
 #' @param dt A data table.
 #' @param key A key that identifies the unique combination of rows.
@@ -11,6 +11,7 @@
 #' @param logname The name of the log file.
 #' @param replace Whether the function should append or replace an existing logfile. Defaults to TRUE.
 #' @param mask_vars A vector of names of numeric variables to be excluded from the summary. Defaults to NULL.
+#' @param use_digest If FALSE, the MD5 hash in the log is computed from the saved file, which needs little memory. If TRUE, it is computed from the data table in memory using `digest::digest()`, which can fail for very large data. The two hashes differ. Defaults to FALSE.
 #'
 #' @return A message indicating successful log file generation.
 #'
@@ -22,18 +23,21 @@
 #' 
 #' generate_log_file(dt, key = c("unit", "time"), 
 #'                   outfile = "data.csv", 
-#'                   logname = "data.log")
+#'                   logname = "data.log",
+#'                   use_digest = TRUE)
 #'
 #' @importFrom data.table setDT is.data.table
 #' @importFrom stats sd
 #' @importFrom utils capture.output
 #' @importFrom digest digest
+#' @importFrom tools md5sum
 #' @importFrom stargazer stargazer
 #' 
 #' @export
 #' 
 generate_log_file <- function(dt, key, outfile, logname,
-                              replace = TRUE, mask_vars = NULL) {
+                              replace = TRUE, mask_vars = NULL,
+                              use_digest = FALSE) {
 
   # Check inputs
   if (!is.data.table(dt)) {
@@ -53,6 +57,9 @@ generate_log_file <- function(dt, key, outfile, logname,
   }
   if (!is.null(mask_vars) & !is.character(mask_vars)) {
     stop("TypeError: `mask_vars` must be a character vector.")
+  }
+  if (!is.logical(use_digest)) {
+    stop("TypeError: `use_digest` must be a logical value.")
   }
 
   # Get rid of label attributes (usually come from STATA input files)
@@ -83,7 +90,15 @@ generate_log_file <- function(dt, key, outfile, logname,
     names(summary_table) <- c("variable", "N", "type")
   }
 
-  hash <- digest::digest(dt, algo = "md5")
+  if (use_digest) {
+    hash <- digest::digest(dt, algo = "md5")
+  } else {
+    # Hash the file on disk to avoid serializing the whole data table in memory
+    hash <- unname(tools::md5sum(outfile))
+    if (is.na(hash)) {
+      warning("Could not read `outfile` to compute its MD5 hash. Recording NA in the log file.")
+    }
+  }
 
   if (replace | !file.exists(logname)) {
     cat("=======================================================", "\n", file = logname, append = F)
