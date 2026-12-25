@@ -127,3 +127,21 @@ test_that("reports mismatched lengths even when na.rm = TRUE", {
 test_that("returns NA when na.rm = FALSE and NAs are present in w", {
   expect_equal(weighted_median(c(1, 2, 3), c(1, 1, NA)), NA_real_)
 })
+
+test_that("skips zero-weight rows when averaging at the 0.5 boundary", {
+  # Weights: c(1, 0, 1) -> positive-weight values are 1 and 3.
+  # Cumulative normalised weights (all rows): 0.5, 0.5, 1.0
+  # At idx=1 cumulative weight == 0.5, but idx+1 has zero weight.
+  # The next positive-weight value is at idx+2 (value 3), so median = mean(1, 3) = 2.
+  expect_equal(weighted_median(c(1, 2, 3), c(1, 0, 1)), 2)
+})
+
+test_that("negative weight on NA row does not error when na.rm = TRUE", {
+  # The negative weight is on a row that gets removed due to NA in x.
+  expect_equal(weighted_median(c(NA, 2, 3), c(-1, 1, 1), na.rm = TRUE), 2.5)
+})
+
+test_that("negative weight on non-NA row still errors when na.rm = TRUE", {
+  expect_error(weighted_median(c(1, 2, 3), c(-1, 1, 1), na.rm = TRUE),
+               "ValueError: weights w must be non-negative")
+})

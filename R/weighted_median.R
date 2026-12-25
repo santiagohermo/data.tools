@@ -37,15 +37,12 @@
 #' @export
 weighted_median <- function(x, w, na.rm = FALSE) {
 
-  # Validate the inputs before touching NAs
+  # Validate type and length before touching NAs
   if (!is.numeric(x) || !is.numeric(w)) {
     stop("TypeError: x and w must be numeric vectors")
   }
   if (length(x) != length(w)) {
     stop("ValueError: x and w must have the same length")
-  }
-  if (any(w < 0, na.rm = TRUE)) {
-    stop("ValueError: weights w must be non-negative")
   }
 
   if (na.rm) {
@@ -54,6 +51,12 @@ weighted_median <- function(x, w, na.rm = FALSE) {
     w <- w[complete_cases]
   } else if (any(is.na(x)) || any(is.na(w))) {
     return(NA_real_)
+  }
+
+  # Check for negative weights after NA removal so that a negative weight
+  # on an NA-removed row does not block an otherwise valid computation.
+  if (any(w < 0)) {
+    stop("ValueError: weights w must be non-negative")
   }
   
   if (length(x) == 0) {
@@ -73,8 +76,12 @@ weighted_median <- function(x, w, na.rm = FALSE) {
 
   # An exact crossing at 0.5 leaves two values straddling the median; average
   # them, mirroring how median() averages the two middle values for even n.
-  if (idx < length(x_sorted) && isTRUE(all.equal(cumulative_weights[idx], 0.5))) {
-    return(mean(x_sorted[c(idx, idx + 1)]))
+  # Find the next positive-weight index to skip zero-weight rows.
+  if (idx < length(x_sorted) && cumulative_weights[idx] == 0.5) {
+    next_pos <- which(w_sorted[(idx + 1):length(w_sorted)] > 0)
+    if (length(next_pos) > 0) {
+      return(mean(x_sorted[c(idx, idx + next_pos[1])]))
+    }
   }
 
   median_value <- x_sorted[idx]
