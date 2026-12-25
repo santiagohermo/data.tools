@@ -27,7 +27,7 @@ generate_log_file(
 
 \item{mask_vars}{A vector of names of numeric variables to be excluded from the summary. Defaults to NULL.}
 
-\item{use_digest}{If FALSE, the MD5 hash in the log is computed from the saved file, which needs little memory. If TRUE, it is computed from the data table in memory using \code{digest::digest()}, which can fail for very large data. The two hashes differ. Defaults to FALSE.}
+\item{use_digest}{If FALSE, the MD5 hash in the log is computed from the saved file, which needs little memory. If TRUE, it is computed from the data table in memory using \code{digest::digest()}, which can fail for very large data. The two hashes differ. Note that Stata \code{.dta} files get a different file hash every time they are saved, even if the data are identical, so use TRUE to compare \code{.dta} data across runs. Defaults to FALSE.}
 }
 \value{
 A message indicating successful log file generation.

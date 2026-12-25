@@ -13,7 +13,7 @@
 #' @param replacelog A boolean flag to control whether the generated log file replaces an existing logfile or not. Deafults to TRUE.
 #' @param mask_vars A vector of names of numeric variables to be excluded from the summary in the log file. Defaults to NULL.
 #' @param compress_opt The compression level for `fst` files. Defaults to 50.
-#' @param use_digest If FALSE, the MD5 hash in the log is computed from the saved file, which needs little memory. If TRUE, it is computed from the data table in memory using `digest::digest()`, which can fail for very large data. The two hashes differ. Defaults to FALSE.
+#' @param use_digest If FALSE, the MD5 hash in the log is computed from the saved file, which needs little memory. If TRUE, it is computed from the data table in memory using `digest::digest()`, which can fail for very large data. The two hashes differ. Note that Stata `.dta` files get a different file hash every time they are saved, even if the data are identical, so use TRUE to compare `.dta` data across runs. Defaults to FALSE.
 #'
 #' @return A message indicating successful saving of the data file.
 #'

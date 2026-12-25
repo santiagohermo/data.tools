@@ -31,7 +31,7 @@ Deafults to NULL. Set to FALSE to not create a log file.}
 
 \item{compress_opt}{The compression level for \code{fst} files. Defaults to 50.}
 
-\item{use_digest}{If FALSE, the MD5 hash in the log is computed from the saved file, which needs little memory. If TRUE, it is computed from the data table in memory using \code{digest::digest()}, which can fail for very large data. The two hashes differ. Defaults to FALSE.}
+\item{use_digest}{If FALSE, the MD5 hash in the log is computed from the saved file, which needs little memory. If TRUE, it is computed from the data table in memory using \code{digest::digest()}, which can fail for very large data. The two hashes differ. Note that Stata \code{.dta} files get a different file hash every time they are saved, even if the data are identical, so use TRUE to compare \code{.dta} data across runs. Defaults to FALSE.}
 }
 \value{
 A message indicating successful saving of the data file.
