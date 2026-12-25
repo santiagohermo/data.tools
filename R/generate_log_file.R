@@ -101,6 +101,7 @@ generate_log_file <- function(dt, key, outfile, logname,
   var_order     <- union(intersect(key, names(dt)), names(dt))
   summary_table <- summary_table[match(var_order, summary_table$variable), ]
   rownames(summary_table) <- NULL
+  summary_table  <- cbind(index = seq_len(nrow(summary_table)), summary_table)
 
   if (use_digest) {
     hash <- digest::digest(dt, algo = "md5")

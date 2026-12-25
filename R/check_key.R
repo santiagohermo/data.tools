@@ -54,7 +54,8 @@ check_key <- function(dt, key) {
 
   } else {
     data.table::setorderv(dt, key)
-    data.table::setcolorder(dt, unique(key))
+    non_key_cols <- setdiff(names(dt), key)
+    data.table::setcolorder(dt, c(unique(key), sort(non_key_cols)))
     
     # Change back to original format
     if (exists("dt_format")) {

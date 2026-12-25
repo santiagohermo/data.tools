@@ -118,7 +118,8 @@ test_that("generate_log_file lists the key first and keeps the order of the othe
   generate_log_file(dt, "id", "data.csv", logname, use_digest = TRUE)
   rows <- grep("(integer|numeric|character)\\s*$", readLines(logname), value = TRUE)
 
-  expect_equal(sub("^\\s*(\\S+).*$", "\\1", rows), c("id", "z", "b", "a"))
+  # The second token is the variable name (first token is the index)
+  expect_equal(sub("^\\s*\\S+\\s+(\\S+).*$", "\\1", rows), c("id", "z", "b", "a"))
 
   unlink(logname)
 })
