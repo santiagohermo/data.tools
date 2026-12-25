@@ -110,3 +110,28 @@ test_that("generate_log_file keeps headers when there are no numeric variables",
 
   unlink(logname)
 })
+
+test_that("generate_log_file lists the key first and keeps the order of the other variables", {
+  dt      <- data.table(z = c(1, 2), b = c("x", "y"), id = 1:2, a = c(3, 4))
+  logname <- tempfile(fileext = ".log")
+
+  generate_log_file(dt, "id", "data.csv", logname, use_digest = TRUE)
+  rows <- grep("^\\s*[0-9]+\\s", readLines(logname), value = TRUE)
+
+  expect_equal(sub("^\\s*[0-9]+\\s+(\\S+).*$", "\\1", rows), c("id", "z", "b", "a"))
+
+  unlink(logname)
+})
+
+test_that("generate_log_file does not report Inf for numeric variables with all values missing", {
+  dt      <- data.table(id = 1:2, y = c(NA_real_, NA_real_))
+  logname <- tempfile(fileext = ".log")
+
+  expect_no_warning(generate_log_file(dt, "id", "data.csv", logname, use_digest = TRUE))
+  log_contents <- readLines(logname)
+
+  expect_false(any(grepl("Inf|NaN", log_contents)))
+  expect_true(any(grepl("\\sy\\s+0\\s+numeric\\s*$", log_contents)))
+
+  unlink(logname)
+})

@@ -73,15 +73,17 @@ generate_log_file <- function(dt, key, outfile, logname,
   }
 
   count_obs <- function(vv) if (anyNA(vv)) length(vv) - sum(is.na(vv)) else length(vv)
+  # Return NA instead of Inf or NaN when there are no observations
+  stat_or_na <- function(vv, stat) if (count_obs(vv) == 0) NA_real_ else stat(vv, na.rm = TRUE)
 
   all_sum <- t(rbind(dt[, lapply(.SD, count_obs)],
                      dt[, lapply(.SD, function(vv) class(vv)[1])]))
 
   if (length(numeric_vars) > 0) {
-    numeric_sum <- t(rbind(dt[, lapply(.SD, mean, na.rm = T), .SDcols = numeric_vars],
-                           dt[, lapply(.SD, sd,   na.rm = T), .SDcols = numeric_vars],
-                           dt[, lapply(.SD, min,  na.rm = T), .SDcols = numeric_vars],
-                           dt[, lapply(.SD, max, na.rm = T), .SDcols = numeric_vars]))
+    numeric_sum <- t(rbind(dt[, lapply(.SD, stat_or_na, mean), .SDcols = numeric_vars],
+                           dt[, lapply(.SD, stat_or_na, sd), .SDcols = numeric_vars],
+                           dt[, lapply(.SD, stat_or_na, min), .SDcols = numeric_vars],
+                           dt[, lapply(.SD, stat_or_na, max), .SDcols = numeric_vars]))
 
     summary_table <- merge(numeric_sum, all_sum, by = "row.names", all = T)
     names(summary_table) <- c("variable", "mean", "sd", "min", "max", "N", "type")
@@ -91,6 +93,11 @@ generate_log_file <- function(dt, key, outfile, logname,
     summary_table <- data.frame(variable = rownames(all_sum), N = all_sum[, 1], type = all_sum[, 2],
                                 row.names = NULL)
   }
+
+  # List the key first and then the other variables in the order of the data table
+  var_order     <- union(intersect(key, names(dt)), names(dt))
+  summary_table <- summary_table[match(var_order, summary_table$variable), ]
+  rownames(summary_table) <- NULL
 
   if (use_digest) {
     hash <- digest::digest(dt, algo = "md5")
