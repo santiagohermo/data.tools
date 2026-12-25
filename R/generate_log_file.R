@@ -72,8 +72,10 @@ generate_log_file <- function(dt, key, outfile, logname,
     numeric_vars <- setdiff(numeric_vars, mask_vars)
   }
 
-  all_sum <- t(rbind(dt[, lapply(.SD, function(vv) sum(!is.na(vv)))],
-                     dt[, lapply(.SD, function(vv) class(vv))]))
+  count_obs <- function(vv) if (anyNA(vv)) length(vv) - sum(is.na(vv)) else length(vv)
+
+  all_sum <- t(rbind(dt[, lapply(.SD, count_obs)],
+                     dt[, lapply(.SD, function(vv) class(vv)[1])]))
 
   if (length(numeric_vars) > 0) {
     numeric_sum <- t(rbind(dt[, lapply(.SD, mean, na.rm = T), .SDcols = numeric_vars],
@@ -86,8 +88,8 @@ generate_log_file <- function(dt, key, outfile, logname,
 
   } else {
 
-    summary_table <- all_sum
-    names(summary_table) <- c("variable", "N", "type")
+    summary_table <- data.frame(variable = rownames(all_sum), N = all_sum[, 1], type = all_sum[, 2],
+                                row.names = NULL)
   }
 
   if (use_digest) {

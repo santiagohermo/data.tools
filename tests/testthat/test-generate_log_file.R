@@ -82,3 +82,31 @@ test_that("save_data hashes the saved file by default and the data table with us
 
   unlink(c(outfile, logname))
 })
+
+test_that("generate_log_file handles date-time columns and counts missing values", {
+  dt      <- data.table(id = 1:3, y = c(1.5, NA, 2.5), when = as.POSIXct("2026-01-01", tz = "UTC") + 1:3)
+  logname <- tempfile(fileext = ".log")
+
+  generate_log_file(dt, "id", "data.csv", logname, use_digest = TRUE)
+  log_contents <- readLines(logname)
+
+  expect_true(any(grepl("when\\s+3\\s+POSIXct\\s*$", log_contents)))
+  expect_true(any(grepl("\\sy\\s.*\\s2\\s+numeric\\s*$", log_contents)))
+  expect_false(any(grepl("NA", log_contents)))
+
+  unlink(logname)
+})
+
+test_that("generate_log_file keeps headers when there are no numeric variables", {
+  dt      <- data.table(id = c("a", "b", "c"), g = c("x", NA, "y"))
+  logname <- tempfile(fileext = ".log")
+
+  generate_log_file(dt, "id", "data.csv", logname, use_digest = TRUE)
+  log_contents <- readLines(logname)
+
+  expect_true(any(grepl("variable\\s+N\\s+type", log_contents)))
+  expect_true(any(grepl("\\sid\\s+3\\s+character", log_contents)))
+  expect_true(any(grepl("\\sg\\s+2\\s+character", log_contents)))
+
+  unlink(logname)
+})
