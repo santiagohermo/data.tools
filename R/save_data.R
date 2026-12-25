@@ -4,6 +4,7 @@
 #' This function saves a data table to various formats including `csv`, `dta`, `fst`, `feather`, and `rds`.
 #' It generates a log file containing the summary of a given data table and the key.
 #' It checks if a given key (or keys) is present in the data.table object and uniquely identifies each observation.
+#' The data table is sorted by the key and the key columns are moved first, in place, so `dt` itself is modified.
 #'
 #' @param dt A data table.
 #' @param key A key that identifies the unique combination of rows.
@@ -13,6 +14,8 @@
 #' @param replacelog A boolean flag to control whether the generated log file replaces an existing logfile or not. Deafults to TRUE.
 #' @param mask_vars A vector of names of numeric variables to be excluded from the summary in the log file. Defaults to NULL.
 #' @param compress_opt The compression level for `fst` files. Defaults to 50.
+#' @param use_digest If FALSE, the MD5 hash in the log is computed from the saved file, which needs little memory. If TRUE, it is computed from the data table in memory using `digest::digest()`, which can fail for very large data. The two hashes differ. Note that Stata `.dta` files get a different file hash every time they are saved, even if the data are identical, so use TRUE to compare `.dta` data across runs. Defaults to FALSE.
+#' @param digits Number of decimal digits shown in the summary table of the log file. Defaults to 2.
 #'
 #' @return A message indicating successful saving of the data file.
 #'
@@ -45,7 +48,8 @@
 #'
 save_data <- function(dt, key, outfile,
                       logfile = NULL, replacelog = TRUE,
-                      mask_vars = NULL, compress_opt = 50) {
+                      mask_vars = NULL, compress_opt = 50,
+                      use_digest = FALSE, digits = 2) {
 
   # Check inputs
   if (!is.data.table(dt)) {
@@ -65,6 +69,12 @@ save_data <- function(dt, key, outfile,
   }
   if (!is.null(mask_vars) & !is.character(mask_vars)) {
     stop("TypeError: `mask_vars` must be a character vector.")
+  }
+  if (!is.logical(use_digest)) {
+    stop("TypeError: `use_digest` must be a logical value.")
+  }
+  if (!is.numeric(digits) || length(digits) != 1 || is.na(digits) || digits < 0) {
+    stop("TypeError: `digits` must be a non-negative number.")
   }
 
   filename <- base::basename(outfile)
@@ -120,7 +130,7 @@ save_data <- function(dt, key, outfile,
       logfile <- file.path(dir, "data_file_manifest.log")
     }
 
-    mm <- generate_log_file(dt, key, outfile, logfile, replacelog, mask_vars)
+    mm <- generate_log_file(dt, key, outfile, logfile, replacelog, mask_vars, use_digest, digits)
     message(mm)
   }
 }

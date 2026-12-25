@@ -11,7 +11,9 @@ save_data(
   logfile = NULL,
   replacelog = TRUE,
   mask_vars = NULL,
-  compress_opt = 50
+  compress_opt = 50,
+  use_digest = FALSE,
+  digits = 2
 )
 }
 \arguments{
@@ -29,6 +31,10 @@ Deafults to NULL. Set to FALSE to not create a log file.}
 \item{mask_vars}{A vector of names of numeric variables to be excluded from the summary in the log file. Defaults to NULL.}
 
 \item{compress_opt}{The compression level for \code{fst} files. Defaults to 50.}
+
+\item{use_digest}{If FALSE, the MD5 hash in the log is computed from the saved file, which needs little memory. If TRUE, it is computed from the data table in memory using \code{digest::digest()}, which can fail for very large data. The two hashes differ. Note that Stata \code{.dta} files get a different file hash every time they are saved, even if the data are identical, so use TRUE to compare \code{.dta} data across runs. Defaults to FALSE.}
+
+\item{digits}{Number of decimal digits shown in the summary table of the log file. Defaults to 2.}
 }
 \value{
 A message indicating successful saving of the data file.
@@ -37,6 +43,7 @@ A message indicating successful saving of the data file.
 This function saves a data table to various formats including \code{csv}, \code{dta}, \code{fst}, \code{feather}, and \code{rds}.
 It generates a log file containing the summary of a given data table and the key.
 It checks if a given key (or keys) is present in the data.table object and uniquely identifies each observation.
+The data table is sorted by the key and the key columns are moved first, in place, so \code{dt} itself is modified.
 }
 \examples{
 
