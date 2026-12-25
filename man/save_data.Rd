@@ -40,6 +40,7 @@ A message indicating successful saving of the data file.
 This function saves a data table to various formats including \code{csv}, \code{dta}, \code{fst}, \code{feather}, and \code{rds}.
 It generates a log file containing the summary of a given data table and the key.
 It checks if a given key (or keys) is present in the data.table object and uniquely identifies each observation.
+The data table is sorted by the key and the key columns are moved first, in place, so \code{dt} itself is modified.
 }
 \examples{
 

@@ -18,7 +18,7 @@
 #' dt <- check_key(dt, c("unit", "time"))
 #' dt
 #'
-#' @importFrom data.table setorderv setDT is.data.table
+#' @importFrom data.table setorderv setcolorder setDT is.data.table
 #' @importFrom and and
 #' @importFrom methods as
 #' @importFrom stats quantile
@@ -49,13 +49,12 @@ check_key <- function(dt, key) {
     stop(paste0("KeyError: Key ", var, " ",
                 and(missing_keys), " ", is, " not present in the data table."))
 
-  } else if (nrow(dt) != nrow(unique(dt[, .SD, .SDcols = key]))) {
+  } else if (length(key) == 0 || anyDuplicated(dt, by = key) > 0) {
     stop("KeyError: Key variables do not uniquely identify observations.")
 
   } else {
     data.table::setorderv(dt, key)
-    reordered_colnames <- c(key, setdiff(names(dt), key))
-    dt <- dt[, reordered_colnames, with=FALSE]
+    data.table::setcolorder(dt, unique(key))
     
     # Change back to original format
     if (exists("dt_format")) {
