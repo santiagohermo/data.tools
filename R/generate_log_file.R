@@ -12,6 +12,7 @@
 #' @param replace Whether the function should append or replace an existing logfile. Defaults to TRUE.
 #' @param mask_vars A vector of names of numeric variables to be excluded from the summary. Defaults to NULL.
 #' @param use_digest If FALSE, the MD5 hash in the log is computed from the saved file, which needs little memory. If TRUE, it is computed from the data table in memory using `digest::digest()`, which can fail for very large data. The two hashes differ. Note that Stata `.dta` files get a different file hash every time they are saved, even if the data are identical, so use TRUE to compare `.dta` data across runs. Defaults to FALSE.
+#' @param digits Number of decimal digits shown in the summary table of the log file. Defaults to 2.
 #'
 #' @return A message indicating successful log file generation.
 #'
@@ -31,13 +32,12 @@
 #' @importFrom utils capture.output
 #' @importFrom digest digest
 #' @importFrom tools md5sum
-#' @importFrom stargazer stargazer
 #' 
 #' @export
 #' 
 generate_log_file <- function(dt, key, outfile, logname,
                               replace = TRUE, mask_vars = NULL,
-                              use_digest = FALSE) {
+                              use_digest = FALSE, digits = 2) {
 
   # Check inputs
   if (!is.data.table(dt)) {
@@ -60,6 +60,9 @@ generate_log_file <- function(dt, key, outfile, logname,
   }
   if (!is.logical(use_digest)) {
     stop("TypeError: `use_digest` must be a logical value.")
+  }
+  if (!is.numeric(digits) || length(digits) != 1 || is.na(digits) || digits < 0) {
+    stop("TypeError: `digits` must be a non-negative number.")
   }
 
   # Get rid of label attributes (usually come from STATA input files)
@@ -109,18 +112,31 @@ generate_log_file <- function(dt, key, outfile, logname,
     }
   }
 
+  format_num <- function(vv) {
+    ifelse(is.na(vv), "", formatC(vv, format = "f", digits = digits, big.mark = ","))
+  }
+  is_num <- sapply(summary_table, is.numeric)
+  summary_table[is_num] <- lapply(summary_table[is_num], format_num)
+
+  # Use a large width so that wide tables are not split into blocks
+  old_opts <- options(width = 1000)
+  on.exit(options(old_opts))
+  s <- capture.output(print(summary_table, row.names = FALSE))
+  table_width <- max(nchar(s, type = "width"))
+  s           <- append(s, strrep("-", table_width), after = 1)
+  top_line    <- strrep("=", min(table_width, 80))
+
   if (replace | !file.exists(logname)) {
-    cat("=======================================================", "\n", file = logname, append = F)
+    cat(top_line, "\n", file = logname, append = F, sep = "")
   } else {
-    cat("\n=======================================================", "\n", file = logname, append = T)
+    cat("\n", top_line, "\n", file = logname, append = T, sep = "")
   }
 
   cat("File:", outfile, '\n', file = logname, append = T)
   cat("MD5: ", hash,    '\n', file = logname, append = T)
   cat("Key: ", key,     '\n', file = logname, append = T)
 
-  s = capture.output(stargazer::stargazer(summary_table, summary = F, type = 'text'))
-  cat(paste(s,"\n"), file = logname, append = T)
+  cat("\n", paste0(s, "\n"), file = logname, append = T, sep = "")
 
   return("Log file generated successfully.")
 }

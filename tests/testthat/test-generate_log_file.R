@@ -116,9 +116,9 @@ test_that("generate_log_file lists the key first and keeps the order of the othe
   logname <- tempfile(fileext = ".log")
 
   generate_log_file(dt, "id", "data.csv", logname, use_digest = TRUE)
-  rows <- grep("^\\s*[0-9]+\\s", readLines(logname), value = TRUE)
+  rows <- grep("(integer|numeric|character)\\s*$", readLines(logname), value = TRUE)
 
-  expect_equal(sub("^\\s*[0-9]+\\s+(\\S+).*$", "\\1", rows), c("id", "z", "b", "a"))
+  expect_equal(sub("^\\s*(\\S+).*$", "\\1", rows), c("id", "z", "b", "a"))
 
   unlink(logname)
 })
@@ -132,6 +132,68 @@ test_that("generate_log_file does not report Inf for numeric variables with all 
 
   expect_false(any(grepl("Inf|NaN", log_contents)))
   expect_true(any(grepl("\\sy\\s+0\\s+numeric\\s*$", log_contents)))
+
+  unlink(logname)
+})
+
+test_that("digits controls the decimals in the summary table", {
+  dt      <- data.table(id = 1:2, y = c(1234.5678, 1234.5678))
+  outfile <- tempfile(fileext = ".csv")
+  logname <- tempfile(fileext = ".log")
+
+  save_data(dt, key = "id", outfile = outfile, logfile = logname)
+  expect_true(any(grepl("\\sy\\s+1,234.57\\s+0.00\\s", readLines(logname))))
+
+  save_data(dt, key = "id", outfile = outfile, logfile = logname, digits = 3)
+  expect_true(any(grepl("\\sy\\s+1,234.568\\s+0.000\\s", readLines(logname))))
+
+  unlink(outfile)
+  expect_error(save_data(dt, key = "id", outfile = outfile, logfile = logname, digits = "a"),
+               "`digits` must be a non-negative number")
+  expect_false(file.exists(outfile))
+
+  unlink(logname)
+})
+
+test_that("wide summary tables are not split into blocks", {
+  dt      <- data.table(id = 1:2, y = c(1e15, 2e15))
+  setnames(dt, "y", strrep("long_name_", 8))
+  logname <- tempfile(fileext = ".log")
+
+  generate_log_file(dt, "id", "data.csv", logname, use_digest = TRUE)
+  expect_true(any(grepl("variable.*mean.*sd.*min.*max.*N.*type", readLines(logname))))
+
+  unlink(logname)
+})
+
+test_that("summary table has a line of the same width below the header", {
+  dt      <- data.table(id = 1:2, a_longer_name = c(1234.5, 2))
+  logname <- tempfile(fileext = ".log")
+
+  generate_log_file(dt, "id", "data.csv", logname, use_digest = TRUE)
+  log_contents <- readLines(logname)
+  header       <- grep("variable.*mean.*type", log_contents)
+
+  expect_match(log_contents[header + 1], "^-+$")
+  expect_equal(nchar(log_contents[header + 1]), max(nchar(log_contents[header + c(0, 2, 3)])))
+
+  unlink(logname)
+})
+
+test_that("top line matches the table width up to 80 characters", {
+  logname <- tempfile(fileext = ".log")
+  dt      <- data.table(id = 1:2, y = c(1, 2))
+
+  generate_log_file(dt, "id", "data.csv", logname, use_digest = TRUE)
+  log_contents <- readLines(logname)
+  expect_match(log_contents[1], "^=+$")
+  expect_equal(nchar(log_contents[1]), nchar(grep("^-+$", log_contents, value = TRUE)))
+
+  setnames(dt, "y", strrep("long_name_", 8))
+  generate_log_file(dt, "id", "data.csv", logname, replace = FALSE, use_digest = TRUE)
+  top_lines <- grep("^=+$", readLines(logname), value = TRUE)
+  expect_length(top_lines, 2)
+  expect_equal(nchar(top_lines[2]), 80)
 
   unlink(logname)
 })

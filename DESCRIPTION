@@ -14,12 +14,12 @@ Suggests:
 Imports:
     stats,
     tools,
+    utils,
     methods,
     data.table,
     fst,
     arrow,
     haven,
-    stargazer,
     and,
     digest
 Config/testthat/edition: 3
