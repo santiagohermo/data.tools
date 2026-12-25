@@ -36,7 +36,7 @@ check_key <- function(dt, key) {
     stop("TypeError: `key` must be a character vector.")
   }
 
-  if (!any(key %in% names(dt))) {
+  if (!all(key %in% names(dt))) {
     missing_keys <- key[!(key %in% names(dt))]
     if (length(missing_keys) == 1) {
       var = "variable"

@@ -26,3 +26,12 @@ test_that("check_key handles valid keys correctly", {
   expect_equal(nrow(unique(dt_reordered[, .SD, .SDcols = c("A", "B")])),
                nrow(dt_reordered))
 })
+
+test_that("check_key reports only the missing keys when some keys are present", {
+  dt <- data.table::data.table(id = 1:4, y = c(3.2, 3.8, 4.5, 2.9))
+
+  expect_error(check_key(dt, c("id", "nope")),
+               "KeyError: Key variable nope is not present in the data table.", fixed = TRUE)
+  expect_error(check_key(dt, c("id", "nope", "nada")),
+               "KeyError: Key variables nope and nada are not present in the data table.", fixed = TRUE)
+})
